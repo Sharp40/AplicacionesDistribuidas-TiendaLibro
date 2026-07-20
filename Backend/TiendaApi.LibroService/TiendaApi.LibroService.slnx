@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TiendaApi.LibroService.Tests/TiendaApi.LibroService.Tests.csproj" Id="62fac55d-433e-49b4-a4a6-8554909b0970" />
+  <Project Path="TiendaApi.LibroService/TiendaApi.LibroService.csproj" />
+</Solution>

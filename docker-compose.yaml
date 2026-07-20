@@ -1,0 +1,183 @@
+services:
+
+  # ─── Bases de datos ───────────────────────────────────────
+
+  postgres:
+    image: postgres:16
+    container_name: tienda_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: tienda_sqlserver
+    environment:
+      SA_PASSWORD: ${SA_PASSWORD}
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P ${SA_PASSWORD} -Q 'SELECT 1' -C"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  mysql:
+    image: mysql:8
+    container_name: tienda_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Microservicios Backend ───────────────────────────────
+
+  usuarios-service:
+    build:
+      context: ./Backend/TiendaApi.UsuariosService
+      dockerfile: TiendaApi.UsuariosService/Dockerfile
+    container_name: tienda_usuarios
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__PostgresConnection=Host=postgres;Port=5432;Database=tienda_usuarios;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Jwt__DurationMinutes=${JWT_DURATION_MINUTES}
+      - AllowedOrigins__0=${ALLOWED_ORIGIN}
+    ports:
+      - "5263:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  autor-service:
+    build:
+      context: ./Backend/TiendaApi.AutorService
+      dockerfile: TiendaApi.AutorService/Dockerfile
+    container_name: tienda_autor
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Postgres=Host=postgres;Port=5432;Database=TiendaLibroAutor;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - AllowedOrigins__0=${ALLOWED_ORIGIN}
+    ports:
+      - "5081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  libro-service:
+    build:
+      context: ./Backend/TiendaApi.LibroService
+      dockerfile: TiendaApi.LibroService/Dockerfile
+    container_name: tienda_libro
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServerConexion=Server=sqlserver;Database=TiendaLibro;User ID=sa;Password=${SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;
+      - AllowedOrigins__0=${ALLOWED_ORIGIN}
+    ports:
+      - "5008:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  carrito-service:
+    build:
+      context: ./Backend/TiendaServicios.CarritoService
+      dockerfile: TiendaServicios.CarritoService/Dockerfile
+    container_name: tienda_carrito
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Mysql=Server=mysql;Database=carrito-compra;Uid=root;Pwd=${MYSQL_ROOT_PASSWORD};Port=3306;
+      - Services__Libros=http://libro-service:8080
+      - Services__Autores=http://autor-service:8080
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - AllowedOrigins__0=${ALLOWED_ORIGIN}
+    ports:
+      - "5105:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      libro-service:
+        condition: service_started
+      autor-service:
+        condition: service_started
+
+  comics-service:
+    build:
+      context: ./Backend/TiendaApi.Comics
+      dockerfile: TiendaApi.Comics/Dockerfile
+    container_name: tienda_comics
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ComicVine__ApiKey=${COMICVINE_API_KEY}
+      - ComicVine__BaseUrl=${COMICVINE_BASE_URL}
+      - AllowedOrigins__0=${ALLOWED_ORIGIN}
+    ports:
+      - "5224:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  
+  
+  gateway:
+    build:
+      context: ./Backend/TiendaApi.Gateway
+      dockerfile: TiendaApi.Gateway/Dockerfile
+    container_name: tienda_gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - AllowedOrigins__0=${ALLOWED_ORIGIN}
+    ports:
+      - "5200:8080"
+    depends_on:
+      - usuarios-service
+      - autor-service
+      - libro-service
+      - carrito-service
+  
+
+ # ─── Aplicación Frontend ──────────────────────────────────
+
+  tienda-frontend:
+    build:
+      context: ./TiendaServicioProyecto
+      dockerfile: Dockerfile
+    container_name: tienda_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - gateway
+
+# ─── Volúmenes ────────────────────────────────────────────
+
+volumes:
+  postgres_data:
+  sqlserver_data:
+  mysql_data:

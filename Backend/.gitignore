@@ -1,0 +1,15 @@
+
+Documentacion_TiendaServicios (1)
+# Ignorar documentos de Microsoft Word
+*.docx
+*.doc
+*.docm
+*.dotx
+*.dotm
+# Archivos temporales/lock de Word
+~$*.docx
+~$*.doc
+
+.vs/
+obj/
+bin/

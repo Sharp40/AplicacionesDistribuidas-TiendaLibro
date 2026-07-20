@@ -1,0 +1,6 @@
+@TiendaApi.LibroService_HostAddress = http://localhost:5008
+
+GET {{TiendaApi.LibroService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

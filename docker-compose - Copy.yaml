@@ -1,0 +1,152 @@
+version: '3.8'
+
+services:
+
+  # ─── Bases de datos ───────────────────────────────────────
+
+  postgres:
+    image: postgres:16
+    container_name: tienda_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: tienda_sqlserver
+    environment:
+      SA_PASSWORD: "SqlPass123!"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P SqlPass123! -Q 'SELECT 1' -No"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  mysql:
+    image: mysql:8
+    container_name: tienda_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: mysql123
+      MYSQL_DATABASE: carrito-compra
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pmysql123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Microservicios ───────────────────────────────────────
+
+  usuarios-service:
+    build:
+      context: ./Backend/TiendaApi.UsuariosService
+      dockerfile: TiendaApi.UsuariosService/Dockerfile
+    container_name: tienda_usuarios
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__PostgresConnection=Host=postgres;Port=5432;Database=tienda_usuarios;Username=postgres;Password=postgres123
+      - Jwt__Key=TG23_ES5_UN@_7283VE_OSj-SJR_S62gSjsA_1839Ks6789
+      - Jwt__Issuer=UserService
+      - Jwt__Audience=TiendaApi
+      - Jwt__DurationMinutes=20
+      - AllowedOrigins__0=http://localhost:5173
+    ports:
+      - "5263:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  autor-service:
+    build:
+      context: ./Backend/TiendaApi.AutorService
+      dockerfile: TiendaApi.AutorService/Dockerfile
+    container_name: tienda_autor
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Postgres=Host=postgres;Port=5432;Database=TiendaLibroAutor;Username=postgres;Password=postgres123
+      - AllowedOrigins__0=http://localhost:5173
+    ports:
+      - "5081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  libro-service:
+    build:
+      context: ./Backend/TiendaApi.LibroService
+      dockerfile: TiendaApi.LibroService/Dockerfile
+    container_name: tienda_libro
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__SqlServerConexion=Server=sqlserver;Database=TiendaLibro;User ID=sa;Password=SqlPass123!;Encrypt=True;TrustServerCertificate=True;
+      - AllowedOrigins__0=http://localhost:5173
+    ports:
+      - "5008:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  carrito-service:
+    build:
+      context: ./Backend/TiendaServicios.CarritoService
+      dockerfile: TiendaServicios.CarritoService/Dockerfile
+    container_name: tienda_carrito
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Mysql=Server=mysql;Database=carrito-compra;Uid=root;Pwd=mysql123;Port=3306;
+      - Services__Libros=http://libro-service:8080
+      - Services__Autores=http://autor-service:8080
+      - Jwt__Key=TG23_ES5_UN@_7283VE_OSj-SJR_S62gSjsA_1839Ks6789
+      - Jwt__Issuer=UserService
+      - Jwt__Audience=TiendaApi
+      - AllowedOrigins__0=http://localhost:5173
+    ports:
+      - "5105:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      libro-service:
+        condition: service_started
+      autor-service:
+        condition: service_started
+
+  gateway:
+    build:
+      context: ./Backend/TiendaApi.Gateway
+      dockerfile: TiendaApi.Gateway/Dockerfile
+    container_name: tienda_gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - AllowedOrigins__0=http://localhost:5173
+    ports:
+      - "5200:8080"
+    depends_on:
+      - usuarios-service
+      - autor-service
+      - libro-service
+      - carrito-service
+
+# ─── Volúmenes ────────────────────────────────────────────
+
+volumes:
+  postgres_data:
+  sqlserver_data:
+  mysql_data:

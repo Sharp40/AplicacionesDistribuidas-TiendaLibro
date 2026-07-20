@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="180" viewBox="0 0 600 180">
+  <rect x="10" y="10" width="580" height="160" rx="8" fill="#f7f9fc" stroke="#2b6cb0" stroke-width="2" />
+  <text x="30" y="40" font-family="Arial" font-size="18" fill="#2b6cb0">Autor</text>
+  <line x1="30" y1="46" x2="560" y2="46" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="40" y="72" font-family="Arial" font-size="14" fill="#1a202c">Id : int</text>
+  <text x="40" y="96" font-family="Arial" font-size="14" fill="#1a202c">Nombre : string</text>
+  <text x="40" y="120" font-family="Arial" font-size="14" fill="#1a202c">Apellido : string</text>
+  <text x="300" y="72" font-family="Arial" font-size="14" fill="#1a202c">FechaNacimiento : DateTime?</text>
+  <text x="300" y="96" font-family="Arial" font-size="14" fill="#1a202c">GradoAcademico : enum</text>
+  <text x="300" y="120" font-family="Arial" font-size="14" fill="#1a202c">FotoUrl : string</text>
+</svg>

@@ -1,0 +1,9 @@
+﻿namespace TiendaApi.AutorService.Application;
+
+public record PaginadoResponse<T>(
+    List<T> Data,
+    int Pagina,
+    int TamanioPagina,
+    int TotalRegistros,
+    int TotalPaginas
+);

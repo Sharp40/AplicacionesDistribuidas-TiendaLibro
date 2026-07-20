@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180">
+  <rect x="10" y="10" width="620" height="160" rx="8" fill="#fffaf0" stroke="#2f855a" stroke-width="2" />
+  <text x="30" y="40" font-family="Arial" font-size="18" fill="#2f855a">Libro / Material</text>
+  <line x1="30" y1="46" x2="600" y2="46" stroke="#c6f6d5" stroke-width="1"/>
+  <text x="40" y="72" font-family="Arial" font-size="14" fill="#1a202c">Id : int</text>
+  <text x="40" y="96" font-family="Arial" font-size="14" fill="#1a202c">Titulo : string</text>
+  <text x="40" y="120" font-family="Arial" font-size="14" fill="#1a202c">FechaPublicacion : DateTime?</text>
+  <text x="320" y="72" font-family="Arial" font-size="14" fill="#1a202c">Editorial : string</text>
+  <text x="320" y="96" font-family="Arial" font-size="14" fill="#1a202c">Precio : decimal?</text>
+  <text x="320" y="120" font-family="Arial" font-size="14" fill="#1a202c">Material : enum / `LibroMaterialDto`</text>
+</svg>

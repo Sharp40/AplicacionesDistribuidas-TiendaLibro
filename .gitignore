@@ -1,0 +1,48 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.local.json
+*.local
+*.secret
+secrets/
+
+# Node / frontend build output
+node_modules/
+dist/
+dist-ssr/
+coverage/
+vite.svg
+
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.pdb
+*.vs/
+.vs/
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+
+# Archives and packaged artifacts
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
